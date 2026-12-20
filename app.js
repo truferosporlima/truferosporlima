@@ -263,6 +263,19 @@ function calculateLineB(opts) {
   };
 }
 
+function appendDeliveryLines(lines, data) {
+  const { name, date, district, address, reference } = data || {};
+  if (name || date || district || address || reference) {
+    lines.push('');
+    lines.push('*Datos de delivery:*');
+    if (name) lines.push(`• Nombre / Empresa: ${name}`);
+    if (date) lines.push(`• Fecha del evento: ${date}`);
+    if (district) lines.push(`• Distrito de entrega: ${district}`);
+    if (address) lines.push(`• Dirección: ${address}`);
+    if (reference) lines.push(`• Referencia: ${reference}`);
+  }
+}
+
 function buildQuoteMessage(quote, extra) {
   const { name, date, district, address, reference } = extra || {};
   const lines = [];
@@ -318,15 +331,7 @@ function buildQuoteMessage(quote, extra) {
   lines.push(`• Saldo previo al despacho: *${formatPEN(quote.balance)}*`);
   lines.push(`• Anticipación mínima: *${quote.leadTime}*`);
 
-  if (name || date || district || address || reference) {
-    lines.push('');
-    lines.push('*Mis datos:*');
-    if (name) lines.push(`• Nombre / Empresa: ${name}`);
-    if (date) lines.push(`• Fecha del evento: ${date}`);
-    if (district) lines.push(`• Distrito de entrega: ${district}`);
-    if (address) lines.push(`• Dirección: ${address}`);
-    if (reference) lines.push(`• Referencia: ${reference}`);
-  }
+  appendDeliveryLines(lines, { name, date, district, address, reference });
 
   lines.push('');
   lines.push('¿Me confirman disponibilidad y costo de envío? Gracias.');
@@ -341,6 +346,12 @@ if (typeof document !== 'undefined') {
     const state = {
       expressCart: Object.fromEntries(FLAVORS.map((f) => [f.id, 0])),
       expressPirotines: false,
+      delivery: {
+        name: '',
+        district: '',
+        address: '',
+        reference: ''
+      },
 
       activeLine: 'A',
       lineAMode: 'single', // 'single' | 'combine'
@@ -489,10 +500,10 @@ if (typeof document !== 'undefined') {
     }
 
     function sendExpressToWhatsApp(singleFlavorId = null) {
-      let msg = '';
+      let lines = [];
       if (singleFlavorId) {
         const f = getFlavorById(singleFlavorId);
-        msg = [
+        lines = [
           'Hola *Truferos*, quiero pedir este Doypack desde su web:',
           '',
           `• 1 x Doypack x10 — ${f.name} (${formatPEN(f.packPrice)})`,
@@ -500,23 +511,21 @@ if (typeof document !== 'undefined') {
           '• Total trufas: 10 trufas',
           '• Color de Doypack: Según disponibilidad',
           `• Subtotal estimado: *${formatPEN(f.packPrice)}*`,
-          '• Delivery: Aparte según distrito en Lima (solo delivery, sin recojos)',
-          '',
-          '¿Me confirman stock para hoy y costo de envío? Gracias.'
-        ]
-          .filter((l) => l !== null)
-          .join('\n');
+          '• Delivery: Aparte según distrito en Lima (solo delivery, sin recojos)'
+        ].filter((l) => l !== null);
+        appendDeliveryLines(lines, state.delivery);
+        lines.push('', '¿Me confirman stock para hoy y costo de envío? Gracias.');
       } else {
-        const { totalPacks, totalTrufas, subtotal, lines } = updateExpressSummary();
+        const { totalPacks, totalTrufas, subtotal, lines: itemLines } = updateExpressSummary();
         if (totalPacks === 0) {
           showToast('Agrega al menos 1 Doypack con + para enviar tu pedido');
           return;
         }
-        msg = [
+        lines = [
           'Hola *Truferos*, quiero hacer este pedido desde su web:',
           '',
           '*Presentación:* Doypack x10',
-          ...lines,
+          ...itemLines,
           (state.expressCart.mix || 0) > 0
             ? '(En Mix, los 5 sabores vienen surtidos juntos en cada Doypack)'
             : null,
@@ -529,15 +538,13 @@ if (typeof document !== 'undefined') {
           `• Subtotal estimado: *${formatPEN(subtotal)}*`,
           '• Color de Doypack: Según disponibilidad (color a elección desde 20 Doypacks corporativos)',
           '• Delivery: Aparte según distrito en Lima (solo delivery, sin recojos)',
-          '• Pago: Yape / Plin / transferencia',
-          '',
-          '¿Me confirman stock y costo de envío? Gracias.'
-        ]
-          .filter((l) => l !== null)
-          .join('\n');
+          '• Pago: Yape / Plin / transferencia'
+        ].filter((l) => l !== null);
+        appendDeliveryLines(lines, state.delivery);
+        lines.push('', '¿Me confirman stock y costo de envío? Gracias.');
       }
 
-      window.open(buildWaUrl(msg), '_blank', 'noopener,noreferrer');
+      window.open(buildWaUrl(lines.join('\n')), '_blank', 'noopener,noreferrer');
     }
 
     renderFlavors();
@@ -656,13 +663,50 @@ if (typeof document !== 'undefined') {
 
     function getOptionalData() {
       return {
-        name: ($('#optName')?.value || '').trim(),
+        name: state.delivery.name,
         date: ($('#optDate')?.value || '').trim(),
-        district: ($('#optDistrict')?.value || '').trim(),
-        address: ($('#optAddress')?.value || '').trim(),
-        reference: ($('#optReference')?.value || '').trim()
+        district: state.delivery.district,
+        address: state.delivery.address,
+        reference: state.delivery.reference
       };
     }
+
+    function updateDirectWaLink() {
+      const btn = $('#directWaBtn');
+      if (!btn) return;
+      const lines = [
+        'Hola *Truferos*, quisiera consultar disponibilidad y hacer un pedido.',
+        '• Modalidad: Solo delivery en Lima (envío aparte según distrito)'
+      ];
+      appendDeliveryLines(lines, state.delivery);
+      btn.href = buildWaUrl(lines.join('\n'));
+    }
+
+    const DELIVERY_FIELD_MAP = {
+      name: ['#expName', '#optName', '#directName'],
+      district: ['#expDistrict', '#optDistrict', '#directDistrict'],
+      address: ['#expAddress', '#optAddress', '#directAddress'],
+      reference: ['#expReference', '#optReference', '#directReference']
+    };
+
+    Object.entries(DELIVERY_FIELD_MAP).forEach(([field, selectors]) => {
+      selectors.forEach((sel) => {
+        const input = $(sel);
+        if (!input) return;
+        input.addEventListener('input', (e) => {
+          const raw = e.target.value;
+          state.delivery[field] = raw.trim();
+          selectors.forEach((otherSel) => {
+            if (otherSel !== sel) {
+              const other = $(otherSel);
+              if (other && other.value !== raw) other.value = raw;
+            }
+          });
+          updateQuoteUI();
+          updateDirectWaLink();
+        });
+      });
+    });
 
     function updateFinishBanner(el, totalPacks) {
       if (!el) return;
@@ -989,9 +1033,7 @@ if (typeof document !== 'undefined') {
       updateQuoteUI();
     });
 
-    ['#optName', '#optDate', '#optDistrict', '#optAddress', '#optReference'].forEach((sel) => {
-      $(sel)?.addEventListener('input', updateQuoteUI);
-    });
+    $('#optDate')?.addEventListener('input', updateQuoteUI);
 
     $('#quoteWaBtn')?.addEventListener('click', (e) => {
       const quote = getCurrentQuote();
@@ -1030,6 +1072,7 @@ if (typeof document !== 'undefined') {
 
     renderCombineGrid();
     updateQuoteUI();
+    updateDirectWaLink();
   });
 }
 

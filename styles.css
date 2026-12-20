@@ -746,9 +746,77 @@ input:focus-visible {
   color: var(--gold-deep);
 }
 
+/* Express Delivery Box (Light Theme in #sabores) */
+.express-delivery-box {
+  margin-top: 2rem;
+  background: var(--cream);
+  border: 1px solid rgba(198, 139, 60, 0.3);
+  border-radius: var(--radius-lg);
+  padding: 1.35rem 1.5rem;
+}
+
+.express-delivery-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  margin-bottom: 1rem;
+}
+
+.ed-icon {
+  font-size: 1.35rem;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+
+.express-delivery-head h3 {
+  margin: 0 0 0.15rem;
+  font-size: 1rem;
+  color: var(--cocoa);
+}
+
+.express-delivery-head p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--cocoa-soft);
+}
+
+.express-delivery-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.field-light label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--cocoa-mid);
+  margin-bottom: 0.3rem;
+}
+
+.field-light input {
+  width: 100%;
+  padding: 0.65rem 0.8rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(43, 24, 16, 0.2);
+  background: var(--white);
+  color: var(--cocoa);
+  font-size: 0.88rem;
+}
+
+.field-light input::placeholder {
+  color: rgba(132, 103, 86, 0.6);
+}
+
+.field-light input:focus {
+  border-color: var(--gold);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(198, 139, 60, 0.16);
+}
+
 /* Express Summary Bar */
 .express-summary {
-  margin-top: 2rem;
+  margin-top: 1.15rem;
   background: var(--cocoa);
   color: var(--ivory);
   border-radius: var(--radius-lg);
@@ -2338,6 +2406,39 @@ input:focus-visible {
   box-shadow: var(--shadow-card);
 }
 
+.howto-cta-stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1.35rem;
+}
+
+.howto-cta-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+
+.howto-cta-delivery {
+  padding-top: 1.2rem;
+  border-top: 1px dashed rgba(228, 182, 98, 0.28);
+}
+
+.howto-delivery-label {
+  display: block;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--gold-bright);
+  margin-bottom: 0.75rem;
+}
+
+.howto-delivery-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
 .howto-cta-text strong {
   display: block;
   font-family: var(--font-display);
@@ -2537,6 +2638,11 @@ input:focus-visible {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .express-delivery-grid,
+  .howto-delivery-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .cotizador-layout {
     grid-template-columns: 1fr;
   }
@@ -2610,7 +2716,9 @@ input:focus-visible {
   .finish-grid,
   .color-selector,
   .optional-grid,
-  .optional-grid-wide {
+  .optional-grid-wide,
+  .express-delivery-grid,
+  .howto-delivery-grid {
     grid-template-columns: 1fr;
   }
 
