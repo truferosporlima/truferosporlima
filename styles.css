@@ -1936,6 +1936,11 @@ input:focus-visible {
   gap: 0.75rem;
 }
 
+.optional-grid-wide {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 0.75rem;
+}
+
 .field label {
   display: block;
   font-size: 0.78rem;
@@ -2604,7 +2609,8 @@ input:focus-visible {
   .corp-product-grid,
   .finish-grid,
   .color-selector,
-  .optional-grid {
+  .optional-grid,
+  .optional-grid-wide {
     grid-template-columns: 1fr;
   }
 

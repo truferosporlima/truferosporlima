@@ -264,7 +264,7 @@ function calculateLineB(opts) {
 }
 
 function buildQuoteMessage(quote, extra) {
-  const { name, date, district } = extra || {};
+  const { name, date, district, address, reference } = extra || {};
   const lines = [];
 
   lines.push('Hola *Truferos*, quiero confirmar esta cotización desde su web:');
@@ -318,12 +318,14 @@ function buildQuoteMessage(quote, extra) {
   lines.push(`• Saldo previo al despacho: *${formatPEN(quote.balance)}*`);
   lines.push(`• Anticipación mínima: *${quote.leadTime}*`);
 
-  if (name || date || district) {
+  if (name || date || district || address || reference) {
     lines.push('');
     lines.push('*Mis datos:*');
     if (name) lines.push(`• Nombre / Empresa: ${name}`);
     if (date) lines.push(`• Fecha del evento: ${date}`);
     if (district) lines.push(`• Distrito de entrega: ${district}`);
+    if (address) lines.push(`• Dirección: ${address}`);
+    if (reference) lines.push(`• Referencia: ${reference}`);
   }
 
   lines.push('');
@@ -466,7 +468,7 @@ if (typeof document !== 'undefined') {
       if (totalPacks === 0) {
         $('#expressHeadline').textContent = 'Arma tu pedido desde 10 trufas';
         $('#expressMeta').innerHTML =
-          'Suma Doypacks con <strong>+</strong> para enviarnos tu pedido exacto por WhatsApp · Despacho el mismo día según stock (7:00 a.m. – 3:00 p.m.).';
+          'Suma Doypacks con <strong>+</strong> para enviarnos tu pedido exacto por WhatsApp · Despacho el mismo día según stock (7:00 a.m. – 3:00 p.m.) · Delivery aparte según distrito.';
       } else {
         $('#expressHeadline').textContent = `${totalPacks} ${totalPacks === 1 ? 'Doypack' : 'Doypacks'} · ${totalTrufas} trufas`;
         const finishNote = hasPremiumFinish(totalPacks)
@@ -656,7 +658,9 @@ if (typeof document !== 'undefined') {
       return {
         name: ($('#optName')?.value || '').trim(),
         date: ($('#optDate')?.value || '').trim(),
-        district: ($('#optDistrict')?.value || '').trim()
+        district: ($('#optDistrict')?.value || '').trim(),
+        address: ($('#optAddress')?.value || '').trim(),
+        reference: ($('#optReference')?.value || '').trim()
       };
     }
 
@@ -985,7 +989,7 @@ if (typeof document !== 'undefined') {
       updateQuoteUI();
     });
 
-    ['#optName', '#optDate', '#optDistrict'].forEach((sel) => {
+    ['#optName', '#optDate', '#optDistrict', '#optAddress', '#optReference'].forEach((sel) => {
       $(sel)?.addEventListener('input', updateQuoteUI);
     });
 
