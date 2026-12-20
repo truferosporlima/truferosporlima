@@ -80,8 +80,6 @@ const FLAVOR_MAP = Object.fromEntries(FLAVORS.map((f) => [f.id, f]));
 
 const DOYPACK_TRUFAS = 10;
 const LINE_A_MIN_PACKS = 3; // 30 trufas mínimo para eventos
-const PROMO_15_PACKS = 15; // 150 trufas
-const PROMO_15_DELIVERY_FEE = 15.0;
 const PREMIUM_FINISH_MIN_DOYPACKS = 20;
 const DOYPACK_COLOR_MIN_QTY = 20;
 const PIROTINES_MIN_DOYPACKS = 10;
@@ -139,7 +137,7 @@ function getFlavorById(id) {
  * Calcula una cotización exacta de Línea A (Eventos / Mesa Dulce en Doypacks x10).
  * items: Array<{ flavorId: string, packs: number }>
  */
-function calculateLineA(items, includePromo15Delivery = false, includePirotines = false) {
+function calculateLineA(items, includePirotines = false) {
   const cleanItems = items
     .map((it) => ({
       flavor: getFlavorById(it.flavorId),
@@ -177,10 +175,7 @@ function calculateLineA(items, includePromo15Delivery = false, includePirotines 
   );
   const savings = round2(rawSubtotal - discountedSubtotal);
 
-  const promoEligible = totalPacks === PROMO_15_PACKS;
-  const promoApplied = promoEligible && Boolean(includePromo15Delivery);
-  const deliveryAddOn = promoApplied ? PROMO_15_DELIVERY_FEE : 0;
-  const total = round2(discountedSubtotal + deliveryAddOn);
+  const total = round2(discountedSubtotal);
   const effectiveUnitPerTrufa = totalTrufas > 0 ? round2(total / totalTrufas) : 0;
   const deposit50 = round2(total * 0.5);
   const balance = round2(total - deposit50);
@@ -200,9 +195,6 @@ function calculateLineA(items, includePromo15Delivery = false, includePirotines 
     finishLabel: getFinishLabel(totalPacks),
     pirotinesEligible,
     pirotinesApplied,
-    promoEligible,
-    promoApplied,
-    deliveryAddOn,
     total,
     effectiveUnitPerTrufa,
     deposit50,
@@ -221,7 +213,7 @@ function calculateLineB(opts) {
   const {
     flavorId = 'mix',
     doypackQty = 20,
-    doypackColor = 'Negro',
+    doypackColor = 'Negro Mate',
     includePirotines = false
   } = opts || {};
 
@@ -299,12 +291,7 @@ function buildQuoteMessage(quote, extra) {
     if (quote.pirotinesEligible) {
       lines.push(`• *Pirotines individuales:* ${quote.pirotinesApplied ? 'Sí, incluir (opcional sin recargo)' : 'No requeridos'}`);
     }
-    if (quote.promoApplied) {
-      lines.push(`• *Opción destacada:* 15 Doypacks (150 trufas) + Delivery GRATIS en Lima (+${formatPEN(PROMO_15_DELIVERY_FEE)})`);
-      lines.push('• *Delivery:* GRATIS en Lima');
-    } else {
-      lines.push('• *Delivery:* Aparte según distrito en Lima (solo delivery, sin recojos)');
-    }
+    lines.push('• *Delivery:* Aparte según distrito en Lima (solo delivery, sin recojos)');
     lines.push(`• *Precio unitario efectivo:* ${formatPEN(quote.effectiveUnitPerTrufa)}/trufa`);
     lines.push(`• *TOTAL:* ${formatPEN(quote.total)}`);
   } else {
@@ -365,12 +352,11 @@ if (typeof document !== 'undefined') {
         pecana: 2,
         avellana: 0
       },
-      promo15Enabled: false,
       includePirotines: false,
 
       doypackFlavor: 'mix',
-      doypackQty: 50,
-      doypackColor: 'Negro'
+      doypackQty: 20,
+      doypackColor: 'Negro Mate'
     };
 
     const $ = (sel) => document.querySelector(sel);
@@ -637,17 +623,13 @@ if (typeof document !== 'undefined') {
         const packFinal = round2(refPackPrice * (1 - tier.discountPct / 100));
         const total = round2(packFinal * tier.minPacks);
         const finishText = tier.premiumFinish ? '★ Acabado Premium' : 'Estándar';
-        const promoHint =
-          tier.minPacks === PROMO_15_PACKS
-            ? ` <small style="color:#6AF09D">(o ${formatPEN(total + PROMO_15_DELIVERY_FEE)} delivery gratis)</small>`
-            : '';
         return `
           <tr class="${isCurrent ? 'active-tier' : ''}" data-tier-packs="${tier.minPacks}">
             <td><strong>${tier.label}</strong></td>
             <td>${tier.discountPct === 0 ? '0%' : `-${tier.discountPct}%`}</td>
             <td>${formatPEN(packFinal)}/pack</td>
             <td>${finishText}</td>
-            <td>${formatPEN(total)}${promoHint}</td>
+            <td>${formatPEN(total)}</td>
           </tr>
         `;
       }).join('');
@@ -659,7 +641,7 @@ if (typeof document !== 'undefined') {
           state.lineAMode === 'single'
             ? [{ flavorId: state.lineAFlavor, packs: state.lineAPacks }]
             : FLAVORS.map((f) => ({ flavorId: f.id, packs: state.lineACombine[f.id] || 0 }));
-        return calculateLineA(items, state.promo15Enabled, state.includePirotines);
+        return calculateLineA(items, state.includePirotines);
       }
 
       return calculateLineB({
@@ -737,17 +719,19 @@ if (typeof document !== 'undefined') {
 
         updateFinishBanner($('#doypackFinishStatus'), state.doypackQty);
 
-        // Regla estricta: Negro o Blanco SOLO desde 20 Doypacks
+        // Regla estricta: Negro Mate o Blanco Mate SOLO desde 20 Doypacks
         const unlocked = state.doypackQty >= DOYPACK_COLOR_MIN_QTY;
-        if (!unlocked && (state.doypackColor === 'Negro' || state.doypackColor === 'Blanco')) {
+        if (!unlocked && (state.doypackColor === 'Negro Mate' || state.doypackColor === 'Blanco Mate')) {
           state.doypackColor = 'Transparente / Según stock';
         }
         $$('#doypackColorSelector .color-btn').forEach((btn) => {
           const c = btn.dataset.color;
-          const isLocked = !unlocked && (c === 'Negro' || c === 'Blanco');
+          const isLocked = !unlocked && (c === 'Negro Mate' || c === 'Blanco Mate');
+          const isActive = c === state.doypackColor;
           btn.classList.toggle('locked', isLocked);
-          btn.classList.toggle('active', c === state.doypackColor);
+          btn.classList.toggle('active', isActive);
           btn.setAttribute('aria-disabled', String(isLocked));
+          btn.setAttribute('aria-pressed', String(isActive));
         });
 
         const lockAlert = $('#doypackColorLock');
@@ -781,26 +765,6 @@ if (typeof document !== 'undefined') {
       if (isA) {
         const baseFlavor = getFlavorById(state.lineAFlavor);
         renderScaleTable(baseFlavor, quote.totalPacks);
-
-        const ref15Items =
-          state.lineAMode === 'single'
-            ? [{ flavorId: state.lineAFlavor, packs: PROMO_15_PACKS }]
-            : quote.totalPacks === PROMO_15_PACKS
-              ? FLAVORS.map((f) => ({ flavorId: f.id, packs: state.lineACombine[f.id] || 0 }))
-              : [{ flavorId: state.lineAFlavor, packs: PROMO_15_PACKS }];
-        const ref15 = calculateLineA(ref15Items, true);
-
-        $('#promo150Price').textContent = formatPEN(ref15.total);
-        $('#promo150Desc').innerHTML = `Por solo <strong>+S/ 15.00</strong> sobre 15 Doypacks (-10%: ${formatPEN(ref15.discountedSubtotal)}), incluye <strong>Delivery GRATIS en Lima</strong> (${formatPEN(ref15.total)} todo incluido).`;
-
-        const checkbox = $('#promo150Checkbox');
-        const jumpBtn = $('#jumpTo150Btn');
-        const promoCard = $('#promo150Card');
-
-        checkbox.disabled = !quote.promoEligible;
-        checkbox.checked = quote.promoApplied;
-        jumpBtn.hidden = quote.promoEligible;
-        promoCard.classList.toggle('active-promo', quote.promoApplied);
       }
 
       // Actualizar resumen sticky
@@ -823,13 +787,8 @@ if (typeof document !== 'undefined') {
           quote.discountPct > 0 ? `-${quote.discountPct}% desc.` : '0% desc.';
         sumDiscountPill.classList.toggle('no-desc', quote.discountPct === 0);
 
-        if (quote.promoApplied) {
-          sumDeliveryNote.textContent = '✓ Incluye Delivery GRATIS en Lima (+S/ 15.00)';
-          sumDeliveryNote.classList.add('free');
-        } else {
-          sumDeliveryNote.textContent = 'Delivery aparte según distrito en Lima · Sin recojos';
-          sumDeliveryNote.classList.remove('free');
-        }
+        sumDeliveryNote.textContent = 'Delivery aparte según distrito en Lima · Sin recojos';
+        sumDeliveryNote.classList.remove('free');
 
         $('#sumSavings').textContent =
           quote.savings > 0
@@ -853,14 +812,7 @@ if (typeof document !== 'undefined') {
                   <strong>${formatPEN(row.lineTotal)}</strong>
                 </div>`
                 )
-                .join('') +
-              (quote.promoApplied
-                ? `<div class="summary-breakdown-row">
-                     <span>Delivery Gratis en Lima (15 Doypacks)</span>
-                     <strong>+${formatPEN(PROMO_15_DELIVERY_FEE)}</strong>
-                   </div>`
-                : '') +
-              pirotinesRow
+                .join('') + pirotinesRow
             : '<div class="summary-breakdown-row"><span>Agrega Doypacks para ver el cálculo</span><strong>S/ 0.00</strong></div>';
       } else {
         sumLineTag.textContent = 'Línea B · Pedidos Corporativos';
@@ -941,14 +893,12 @@ if (typeof document !== 'undefined') {
       const pill = e.target.closest('[data-qty-a]');
       if (!pill) return;
       state.lineAPacks = Number(pill.dataset.qtyA);
-      if (state.lineAPacks !== PROMO_15_PACKS) state.promo15Enabled = false;
       updateQuoteUI();
     });
 
     $('#lineAQtyInput')?.addEventListener('input', (e) => {
       const val = Math.floor(Number(e.target.value) || 0);
       state.lineAPacks = Math.max(0, val);
-      if (state.lineAPacks !== PROMO_15_PACKS) state.promo15Enabled = false;
       updateQuoteUI();
     });
     $('#lineAQtyInput')?.addEventListener('blur', (e) => {
@@ -960,12 +910,10 @@ if (typeof document !== 'undefined') {
     });
     $('#qtyADec')?.addEventListener('click', () => {
       state.lineAPacks = Math.max(LINE_A_MIN_PACKS, state.lineAPacks - 1);
-      if (state.lineAPacks !== PROMO_15_PACKS) state.promo15Enabled = false;
       updateQuoteUI();
     });
     $('#qtyAInc')?.addEventListener('click', () => {
       state.lineAPacks += 1;
-      if (state.lineAPacks !== PROMO_15_PACKS) state.promo15Enabled = false;
       updateQuoteUI();
     });
 
@@ -973,19 +921,6 @@ if (typeof document !== 'undefined') {
       const id = e.target.dataset.combineId;
       if (!id) return;
       state.lineACombine[id] = Math.max(0, Math.floor(Number(e.target.value) || 0));
-      const sum = FLAVORS.reduce((a, f) => a + (state.lineACombine[f.id] || 0), 0);
-      if (sum !== PROMO_15_PACKS) state.promo15Enabled = false;
-      updateQuoteUI();
-    });
-
-    $('#promo150Checkbox')?.addEventListener('change', (e) => {
-      state.promo15Enabled = e.target.checked;
-      updateQuoteUI();
-    });
-    $('#jumpTo150Btn')?.addEventListener('click', () => {
-      state.lineAMode = 'single';
-      state.lineAPacks = PROMO_15_PACKS;
-      state.promo15Enabled = true;
       updateQuoteUI();
     });
 
@@ -994,7 +929,6 @@ if (typeof document !== 'undefined') {
       if (!row) return;
       state.lineAMode = 'single';
       state.lineAPacks = Number(row.dataset.tierPacks);
-      if (state.lineAPacks !== PROMO_15_PACKS) state.promo15Enabled = false;
       updateQuoteUI();
     });
 
@@ -1026,22 +960,24 @@ if (typeof document !== 'undefined') {
       updateQuoteUI();
     });
 
-    $('#doypackColorSelector')?.addEventListener('click', (e) => {
-      const btn = e.target.closest('.color-btn');
-      if (!btn) return;
-      if (btn.classList.contains('locked')) {
-        showToast('Para elegir Doypack Negro o Blanco el mínimo es 20 unidades.');
-        return;
-      }
-      state.doypackColor = btn.dataset.color;
-      updateQuoteUI();
+    $$('#doypackColorSelector .color-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (state.doypackQty < DOYPACK_COLOR_MIN_QTY && (btn.dataset.color === 'Negro Mate' || btn.dataset.color === 'Blanco Mate')) {
+          showToast('Para elegir Doypack Negro Mate o Blanco Mate el mínimo es 20 unidades.');
+          return;
+        }
+        state.doypackColor = btn.dataset.color;
+        updateQuoteUI();
+      });
     });
 
     $('#unlock50Btn')?.addEventListener('click', () => {
       state.doypackQty = 20;
-      state.doypackColor = 'Negro';
+      state.doypackColor = 'Negro Mate';
+      const dInput = $('#doypackQtyInput');
+      if (dInput) dInput.value = '20';
       updateQuoteUI();
-      showToast('¡Listo! Se desbloquearon Acabado Premium y color Negro/Blanco.');
+      showToast('¡Listo! Se desbloquearon Acabado Premium y color Negro Mate / Blanco Mate.');
     });
 
     $('#pirotinesCheckbox')?.addEventListener('change', (e) => {
