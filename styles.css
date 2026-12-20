@@ -814,6 +814,35 @@ input:focus-visible {
   box-shadow: 0 0 0 3px rgba(198, 139, 60, 0.16);
 }
 
+/* Delivery Required Validation */
+.req {
+  color: #E25546;
+  font-weight: 800;
+}
+
+.field-light input.input-error,
+.field input.input-error {
+  border-color: #E25546;
+  box-shadow: 0 0 0 3px rgba(226, 85, 70, 0.22);
+}
+
+.delivery-error-msg {
+  margin: 0.85rem 0 0;
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--radius-sm);
+  background: #FDECE9;
+  border: 1px solid rgba(226, 85, 70, 0.45);
+  color: #9E2A1F;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.delivery-error-msg.dark {
+  background: rgba(226, 85, 70, 0.14);
+  border-color: rgba(240, 138, 123, 0.45);
+  color: #FBD4CE;
+}
+
 /* Express Summary Bar */
 .express-summary {
   margin-top: 1.15rem;

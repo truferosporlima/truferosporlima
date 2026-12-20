@@ -166,33 +166,34 @@
           <!-- Renderizado dinámicamente desde app.js con los 6 sabores oficiales -->
         </div>
 
-        <!-- Datos de delivery opcionales (sincronizados en toda la web) -->
+        <!-- Datos de delivery obligatorios (sincronizados en toda la web) -->
         <div class="express-delivery-box" id="expressDeliveryBox">
           <div class="express-delivery-head">
             <span class="ed-icon" aria-hidden="true">🛵</span>
             <div>
-              <h3>Datos de delivery (opcional · envío aparte según distrito)</h3>
-              <p>Si los llenas, se incluirán automáticamente en tu mensaje de WhatsApp (tanto si pides 1 pack o varios).</p>
+              <h3>Datos de delivery (obligatorios · envío aparte según distrito)</h3>
+              <p>Completa estos 4 datos para poder enviar tu pedido por WhatsApp (1 pack o varios).</p>
             </div>
           </div>
           <div class="express-delivery-grid">
             <div class="field-light">
-              <label for="expName">Nombre</label>
-              <input type="text" id="expName" placeholder="Ej. María López">
+              <label for="expName">Nombre <span class="req">*</span></label>
+              <input type="text" id="expName" placeholder="Ej. María López" required>
             </div>
             <div class="field-light">
-              <label for="expDistrict">Distrito (Lima)</label>
-              <input type="text" id="expDistrict" placeholder="Ej. Miraflores, Surco">
+              <label for="expDistrict">Distrito (Lima) <span class="req">*</span></label>
+              <input type="text" id="expDistrict" placeholder="Ej. Miraflores, Surco" required>
             </div>
             <div class="field-light">
-              <label for="expAddress">Dirección de entrega</label>
-              <input type="text" id="expAddress" placeholder="Ej. Av. Larco 450, Dpto. 302">
+              <label for="expAddress">Dirección de entrega <span class="req">*</span></label>
+              <input type="text" id="expAddress" placeholder="Ej. Av. Larco 450, Dpto. 302" required>
             </div>
             <div class="field-light">
-              <label for="expReference">Referencia</label>
-              <input type="text" id="expReference" placeholder="Ej. Frente al parque">
+              <label for="expReference">Referencia <span class="req">*</span></label>
+              <input type="text" id="expReference" placeholder="Ej. Frente al parque" required>
             </div>
           </div>
+          <p class="delivery-error-msg" id="expDeliveryError" role="alert" hidden></p>
         </div>
 
         <!-- Barra resumen de pedido express -->
@@ -642,39 +643,40 @@
               </label>
             </div>
 
-            <!-- Datos opcionales para agilizar WhatsApp -->
+            <!-- Datos de delivery obligatorios para agilizar WhatsApp -->
             <div class="config-block optional-block">
               <div class="config-head compact">
                 <span class="step-num">+</span>
                 <div>
-                  <h3>Datos de delivery y evento (opcional)</h3>
-                  <p>Si los llenas, se incluirán en el mensaje de WhatsApp para cotizarte delivery y confirmar disponibilidad al instante.</p>
+                  <h3>Datos de delivery y evento</h3>
+                  <p>Los datos de delivery marcados con <span class="req">*</span> son obligatorios para enviar tu cotización por WhatsApp.</p>
                 </div>
               </div>
               <div class="optional-grid">
                 <div class="field">
-                  <label for="optName">Nombre o empresa</label>
-                  <input type="text" id="optName" placeholder="Ej. María / Estudio Lima">
+                  <label for="optName">Nombre o empresa <span class="req">*</span></label>
+                  <input type="text" id="optName" placeholder="Ej. María / Estudio Lima" required>
                 </div>
                 <div class="field">
-                  <label for="optDate">Fecha del evento</label>
+                  <label for="optDate">Fecha del evento (opcional)</label>
                   <input type="date" id="optDate">
                 </div>
                 <div class="field">
-                  <label for="optDistrict">Distrito de entrega (Lima)</label>
-                  <input type="text" id="optDistrict" placeholder="Ej. Miraflores, Surco, San Borja">
+                  <label for="optDistrict">Distrito de entrega (Lima) <span class="req">*</span></label>
+                  <input type="text" id="optDistrict" placeholder="Ej. Miraflores, Surco, San Borja" required>
                 </div>
               </div>
               <div class="optional-grid optional-grid-wide">
                 <div class="field">
-                  <label for="optAddress">Dirección de entrega</label>
-                  <input type="text" id="optAddress" placeholder="Ej. Av. Larco 450, Dpto. 302">
+                  <label for="optAddress">Dirección de entrega <span class="req">*</span></label>
+                  <input type="text" id="optAddress" placeholder="Ej. Av. Larco 450, Dpto. 302" required>
                 </div>
                 <div class="field">
-                  <label for="optReference">Referencia</label>
-                  <input type="text" id="optReference" placeholder="Ej. Frente al parque / Edificio azul">
+                  <label for="optReference">Referencia <span class="req">*</span></label>
+                  <input type="text" id="optReference" placeholder="Ej. Frente al parque / Edificio azul" required>
                 </div>
               </div>
+              <p class="delivery-error-msg dark" id="optDeliveryError" role="alert" hidden></p>
             </div>
           </div>
 
@@ -867,25 +869,26 @@
             </a>
           </div>
           <div class="howto-cta-delivery">
-            <span class="howto-delivery-label">🛵 Datos de delivery (opcionales · se envían en el mensaje):</span>
+            <span class="howto-delivery-label">🛵 Datos de delivery (obligatorios para enviar tu pedido por WhatsApp):</span>
             <div class="howto-delivery-grid">
               <div class="field">
-                <label for="directName">Nombre</label>
-                <input type="text" id="directName" placeholder="Ej. María López">
+                <label for="directName">Nombre <span class="req">*</span></label>
+                <input type="text" id="directName" placeholder="Ej. María López" required>
               </div>
               <div class="field">
-                <label for="directDistrict">Distrito (Lima)</label>
-                <input type="text" id="directDistrict" placeholder="Ej. Miraflores, Surco">
+                <label for="directDistrict">Distrito (Lima) <span class="req">*</span></label>
+                <input type="text" id="directDistrict" placeholder="Ej. Miraflores, Surco" required>
               </div>
               <div class="field">
-                <label for="directAddress">Dirección de entrega</label>
-                <input type="text" id="directAddress" placeholder="Ej. Av. Larco 450, Dpto. 302">
+                <label for="directAddress">Dirección de entrega <span class="req">*</span></label>
+                <input type="text" id="directAddress" placeholder="Ej. Av. Larco 450, Dpto. 302" required>
               </div>
               <div class="field">
-                <label for="directReference">Referencia</label>
-                <input type="text" id="directReference" placeholder="Ej. Frente al parque">
+                <label for="directReference">Referencia <span class="req">*</span></label>
+                <input type="text" id="directReference" placeholder="Ej. Frente al parque" required>
               </div>
             </div>
+            <p class="delivery-error-msg dark" id="directDeliveryError" role="alert" hidden></p>
           </div>
         </div>
       </div>

@@ -502,6 +502,7 @@ if (typeof document !== 'undefined') {
     function sendExpressToWhatsApp(singleFlavorId = null) {
       let lines = [];
       if (singleFlavorId) {
+        if (!validateDelivery('exp')) return;
         const f = getFlavorById(singleFlavorId);
         lines = [
           'Hola *Truferos*, quiero pedir este Doypack desde su web:',
@@ -521,6 +522,7 @@ if (typeof document !== 'undefined') {
           showToast('Agrega al menos 1 Doypack con + para enviar tu pedido');
           return;
         }
+        if (!validateDelivery('exp')) return;
         lines = [
           'Hola *Truferos*, quiero hacer este pedido desde su web:',
           '',
@@ -689,6 +691,76 @@ if (typeof document !== 'undefined') {
       reference: ['#expReference', '#optReference', '#directReference']
     };
 
+    const DELIVERY_LABELS = {
+      name: 'Nombre',
+      district: 'Distrito (Lima)',
+      address: 'Dirección de entrega',
+      reference: 'Referencia'
+    };
+
+    const DELIVERY_ERROR_IDS = {
+      exp: '#expDeliveryError',
+      opt: '#optDeliveryError',
+      direct: '#directDeliveryError'
+    };
+
+    const SECTION_INDEX = { exp: 0, opt: 1, direct: 2 };
+
+    function clearDeliveryErrors(field = null) {
+      if (field && DELIVERY_FIELD_MAP[field]) {
+        DELIVERY_FIELD_MAP[field].forEach((sel) => {
+          $(sel)?.classList.remove('input-error');
+        });
+      }
+      const allFilled = Object.keys(DELIVERY_LABELS).every((k) => Boolean(state.delivery[k]));
+      if (allFilled) {
+        Object.values(DELIVERY_ERROR_IDS).forEach((errSel) => {
+          const el = $(errSel);
+          if (el) {
+            el.hidden = true;
+            el.textContent = '';
+          }
+        });
+      }
+    }
+
+    function validateDelivery(section) {
+      const idx = SECTION_INDEX[section] ?? 0;
+      const missingFields = [];
+      let firstMissingEl = null;
+
+      Object.keys(DELIVERY_LABELS).forEach((field) => {
+        const el = $(DELIVERY_FIELD_MAP[field][idx]);
+        const isEmpty = !state.delivery[field];
+        if (el) el.classList.toggle('input-error', isEmpty);
+        if (isEmpty) {
+          missingFields.push(DELIVERY_LABELS[field]);
+          if (!firstMissingEl) firstMissingEl = el;
+        }
+      });
+
+      const errEl = $(DELIVERY_ERROR_IDS[section]);
+      if (missingFields.length > 0) {
+        const msg = `Completa los datos de delivery obligatorios para continuar: ${missingFields.join(', ')}.`;
+        if (errEl) {
+          errEl.textContent = msg;
+          errEl.hidden = false;
+        }
+        showToast(`Faltan datos de delivery: ${missingFields.join(', ')}`);
+        if (firstMissingEl) {
+          firstMissingEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          firstMissingEl.focus({ preventScroll: true });
+        }
+        return false;
+      }
+
+      if (errEl) {
+        errEl.hidden = true;
+        errEl.textContent = '';
+      }
+      return true;
+    }
+
     Object.entries(DELIVERY_FIELD_MAP).forEach(([field, selectors]) => {
       selectors.forEach((sel) => {
         const input = $(sel);
@@ -702,6 +774,7 @@ if (typeof document !== 'undefined') {
               if (other && other.value !== raw) other.value = raw;
             }
           });
+          if (state.delivery[field]) clearDeliveryErrors(field);
           updateQuoteUI();
           updateDirectWaLink();
         });
@@ -1040,10 +1113,21 @@ if (typeof document !== 'undefined') {
       if (quote.line === 'A' && quote.totalPacks < LINE_A_MIN_PACKS) {
         e.preventDefault();
         showToast('El mínimo para eventos (Línea A) es de 3 Doypacks (30 trufas).');
+        return;
+      }
+      if (!validateDelivery('opt')) {
+        e.preventDefault();
+      }
+    });
+
+    $('#directWaBtn')?.addEventListener('click', (e) => {
+      if (!validateDelivery('direct')) {
+        e.preventDefault();
       }
     });
 
     $('#copyQuoteBtn')?.addEventListener('click', async () => {
+      if (!validateDelivery('opt')) return;
       const { message } = updateQuoteUI();
       try {
         await navigator.clipboard.writeText(message);
